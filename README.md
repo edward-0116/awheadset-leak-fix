@@ -7,6 +7,17 @@ An unofficial patch for the memory and handle leak in Alienware's AW988 headset 
 The repository contains no vendor files: the script patches your own copy. Your software licence
 may restrict modifying the program.
 
+## Background
+
+I found this leak while using an **Alienware Wireless Gaming Headset AW988**.
+
+As far as I know, this headset stays on Alienware Command Center 5.x and cannot move to the latest
+Command Center, so it keeps using this older headset service. The same may apply to other older
+Alienware headsets. Newer Alienware software might already have fixed the leak.
+
+I have only seen and tested the problem with the AW988. I have not checked other headsets or the
+newer Command Center.
+
 ## Symptom
 
 `AWHeadsetService.exe` grows without limit. On the affected machine it had reached about
