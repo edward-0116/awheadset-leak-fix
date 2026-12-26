@@ -19,19 +19,35 @@ may restrict modifying the program.
 | File | `C:\Windows\System32\AWHeadsetService.exe` |
 | File version | 2.2.104.63654 (May 2020) |
 | SHA-256 | `1bd4bfe4baca562955e62b39f656d13e16f4c53859e3061b1eefb51ff3004c6a` |
-| Tested on | Windows 11 Pro, build 26300, with the headset not connected |
+| Tested on | Windows 11 Pro, build 26300 |
 
 The script refuses to patch any other build.
 
 ## Result
+
+Measured with the headset **not connected**:
 
 | | Original | Patched |
 |---|---|---|
 | Private memory | 2.9 GB and growing | about 7 MB, flat |
 | Handles | about 132,000 and growing | about 565, flat |
 
-"Flat" was measured over a bit more than 6 minutes after the final patch. The original leaked
-visibly within seconds, but this is not yet a multi-day test.
+Measured with the headset **connected**, about an hour after patching:
+
+- The headset configuration was still available.
+- The large leak did not return. Private memory was 8.4 to 8.9 MB before tracing tools were attached.
+- A much smaller handle leak remains. See [Known remaining issue](#known-remaining-issue).
+
+These are short measurements, not a multi-day test.
+
+## Known remaining issue
+
+With the headset connected, registry key handles can still build up. In one stretch of about 13
+minutes the total rose from 975 to 1,370. In a later 9 minutes it stayed flat at about 1,355.
+
+Most of the open keys are under `HKLM\SOFTWARE\Nahimic\AWHeadset\NahimicSettings`
+(`Applications`, `Streams`, `NotificationClients`). The growth coincided with the headset being disconnected and reconnected, which is the likely
+trigger but has not been confirmed by a controlled test. Which code leaves the keys open is not yet known. Tracing with Frida did not capture it. **This patch does not fix it.**
 
 ## Root cause
 
@@ -86,7 +102,7 @@ Keep `AWHeadsetService.original.exe`; it is your only backup.
 - **Unsigned file.** Smart App Control reported as on and still allowed the patched file on the test
   machine. It may be blocked elsewhere. `swap.ps1` should then roll back, but that path has not
   been exercised.
-- **Not tested with the headset connected.** Check sound, effects and settings after patching.
+- **Limited testing with the headset connected.** Check sound, effects and settings after patching.
 - **The 32-bit helper is no longer monitored.** If it is needed and crashes, the service will not
   restart it. The 64-bit helper is still monitored.
 - **Updates** from Dell or Windows may restore the original file.
