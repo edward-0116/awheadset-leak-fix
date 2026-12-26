@@ -42,12 +42,21 @@ These are short measurements, not a multi-day test.
 
 ## Known remaining issue
 
-With the headset connected, registry key handles can still build up. In one stretch of about 13
-minutes the total rose from 975 to 1,370. In a later 9 minutes it stayed flat at about 1,355.
+With the headset connected, registry key handles can still build up, mainly when the headset is
+disconnected and reconnected. **This patch does not fix it.** The effect is small.
 
-Most of the open keys are under `HKLM\SOFTWARE\Nahimic\AWHeadset\NahimicSettings`
-(`Applications`, `Streams`, `NotificationClients`). The growth coincided with the headset being disconnected and reconnected, which is the likely
-trigger but has not been confirmed by a controlled test. Which code leaves the keys open is not yet known. Tracing with Frida did not capture it. **This patch does not fix it.**
+- In a controlled test, unplugging and replugging the headset added 25 key handles. A Frida trace
+  recorded exactly 25 unclosed ones, all opened by the Windows audio library (`MMDevApi.dll`) on
+  behalf of `AudioDeviceAPIDaemonModule.dll`, a module loaded into the service. These are device
+  property keys under `MMDevices`.
+- The module is a separate file, which this patch does not modify. Which of its calls fails to
+  release the keys was not investigated.
+- Handles also built up under `HKLM\SOFTWARE\Nahimic\AWHeadset\NahimicSettings` in an earlier
+  stretch (the total rose from 975 to 1,370 in about 13 minutes while the headset was being
+  reconnected). The code responsible for those was not identified.
+
+For scale, the original leak reached about 132,000 handles. Restarting the service or the computer
+releases them.
 
 ## Root cause
 
