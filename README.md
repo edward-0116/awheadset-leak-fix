@@ -90,20 +90,97 @@ it can no longer be valid.
 
 ## How to apply
 
-You need Python 3 and `pip install pefile`.
+No programming knowledge is needed. You type a few commands, one line at a time, pressing Enter
+after each. You need Windows, an internet connection and an administrator account.
+
+### 1. Check that this patch is for you
+
+Open **PowerShell** (press the Windows key, type `powershell`, press Enter) and run:
 
 ```powershell
-python patch_awheadset.py          # writes a backup and a patched copy next to the script
-.\swap.ps1 patched                 # run in an administrator PowerShell
+(Get-FileHash C:\Windows\System32\AWHeadsetService.exe).Hash
 ```
 
-If PowerShell blocks the script, run it with
-`powershell -ExecutionPolicy Bypass -File .\swap.ps1 patched`.
+It must show `1BD4BFE4BACA562955E62B39F656D13E16F4C53859E3061B1EEFB51FF3004C6A`. If it shows
+anything else, or says the file does not exist, stop here: this patch will not work on your version.
+
+### 2. Download this project
+
+On the project's GitHub page, click the green **Code** button, then **Download ZIP**. Right-click
+the downloaded file, choose **Extract All** and extract it to a folder you will keep, because your
+backup of the original program will be stored there.
+
+### 3. Install Python
+
+In PowerShell, run:
+
+```powershell
+winget install -e --id Python.Python.3.14
+```
+
+If `winget` is not recognised, download the Windows installer from
+<https://www.python.org/downloads/windows/> instead, run it and tick **Add python.exe to PATH**.
+
+**Close PowerShell and open it again**, then check that Python is installed:
+
+```powershell
+py --version
+```
+
+It should print a version number such as `Python 3.14.x`.
+The steps have been used successfully with Python 3.13 and 3.14.
+
+### 4. Open PowerShell in the project folder
+
+In File Explorer, open the extracted folder, the one that contains `patch_awheadset.py`.
+Right-click an empty space and choose **Open in Terminal**.
+
+### 5. Create an environment and install `pefile`
+
+A virtual environment keeps the add-on this project needs inside the project folder, away from the
+rest of your computer.
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install pefile
+```
+
+The second command should end with `Successfully installed pefile-...`.
+
+### 6. Create the patched file
+
+```powershell
+.\.venv\Scripts\python.exe patch_awheadset.py
+```
+
+This does not change anything in Windows yet. It puts two files in the project folder:
+`AWHeadsetService.original.exe` (your backup, **do not delete it**) and
+`AWHeadsetService.patched.exe`.
+
+### 7. Install the patched file
+
+This step needs administrator rights. Press the Windows key, type `powershell`, choose
+**Run as administrator** and click **Yes**. Go to the project folder (replace the example path with
+yours; File Explorer's address bar shows it):
+
+```powershell
+cd "C:\Users\YourName\Downloads\awheadset-leak-fix"
+powershell -ExecutionPolicy Bypass -File .\swap.ps1 patched
+```
+
+Wait about a minute. `OK: patched version is running` means it worked.
 
 `swap.ps1` stops the service, ends leftover copies, replaces the file and starts the service. If
 the service does not stay running for 30 seconds, it puts the original back. The log is `swap.log`.
 
-**To undo:** double-click `RESTORE-original.cmd`, or run `.\swap.ps1 original` as administrator.
+### 8. Check the result
+
+Open Task Manager, go to the **Details** tab and find `AWHeadsetService.exe`. Its memory should
+stay at a few MB instead of growing. Then check that your headset still works.
+
+### To undo
+
+Double-click `RESTORE-original.cmd` in the project folder and click **Yes**.
 Keep `AWHeadsetService.original.exe`; it is your only backup.
 
 ## Caveats
