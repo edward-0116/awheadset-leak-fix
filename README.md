@@ -209,6 +209,32 @@ Keep `AWHeadsetService.original.exe`; it is your only backup.
   uninstall it instead of patching:
   `Stop-Service AWHeadsetService -Force; Set-Service AWHeadsetService -StartupType Disabled`
 
+## Made by vibe coding
+
+I vibe coded this with [Claude Code](https://claude.com/claude-code), using Claude Sonnet 5.6. I
+described the problem in plain language, set the direction (back up first, keep tracing until the
+leak stops), approved the administrator prompts and tested the headset. The AI did the analysis and
+disassembly, and wrote the patch, the scripts and this write-up.
+
+The patch has not had an independent expert review. Read the code and the caveats before you run it.
+
+## Methodology and tech stack
+
+The approach was: measure, find the leaking resource, trace it to the code, patch a copy, measure
+again, and repeat until the growth stopped. The original file was backed up before anything changed.
+
+| Purpose | Tool |
+|---|---|
+| Count and name open handles | Python `ctypes` with the Windows calls `NtQuerySystemInformation`, `DuplicateHandle` and `NtQueryObject` |
+| Read the program's machine code | `pefile` and `capstone` |
+| Trace allocations and handles not released | [Frida](https://frida.re) |
+| Modify the program | Python and `pefile`: a binary patch with a new `.awfix` section |
+| Install and roll back | PowerShell (`swap.ps1`) and a batch file (`RESTORE-original.cmd`) |
+| Version control | Git |
+
+To apply the patch you only need Python and `pefile`. The other analysis tools are not required.
+The steps of the investigation are below.
+
 ## How it was found
 
 1. **Measure.** The service's memory kept growing, and its handle count was far out of proportion
